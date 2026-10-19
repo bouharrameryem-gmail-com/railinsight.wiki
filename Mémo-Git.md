@@ -1,5 +1,6 @@
 # Mémo Git
 ## Ruff linting and format
+```bash
 # 1. Automatically fix linting issues Ruff can safely resolve
 uv run ruff check --fix .
 
@@ -11,6 +12,7 @@ uv run ruff check .
 
 # 4. Verify formatting without changing files
 uv run ruff format --check .
+```
 
 ## Vérifier l'état du dépôt
 
