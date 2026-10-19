@@ -1,4 +1,16 @@
 # Mémo Git
+## Ruff linting and format
+# 1. Automatically fix linting issues Ruff can safely resolve
+uv run ruff check --fix .
+
+# 2. Automatically format your Python code
+uv run ruff format .
+
+# 3. Check whether any linting issues remain
+uv run ruff check .
+
+# 4. Verify formatting without changing files
+uv run ruff format --check .
 
 ## Vérifier l'état du dépôt
 
