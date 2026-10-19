@@ -10,7 +10,7 @@ Utiliser un préfixe indiquant la nature du travail, suivi d'une description cou
 - `fix/` : correction d'un problème.
 - `analysis/` : analyse de données.
 - `docs/` : documentation.
-- `refactor/` : réorganisation du code sans changement fonctionnel attendu.
+- `chore/` :
 
 Exemple : `analysis/taux-annulation`.
 
