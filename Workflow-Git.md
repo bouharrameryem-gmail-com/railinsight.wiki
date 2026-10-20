@@ -43,6 +43,7 @@ git commit -m "type: description courte"
 Les commits doivent correspondre à des modifications cohérentes et avoir un message explicite.
 
 ## 4. Publier la branche
+Avant de publier il faut vous rassurer de jouer les commandes uv pour que votre commit passe la ci (la parti qui vérifie le lintint et le format). Pour ce faire confert la page suivante. **Cela vous évitera d'être frustrer par un échec du pipeline**
 
 ```bash
 git push -u origin type/description-courte
