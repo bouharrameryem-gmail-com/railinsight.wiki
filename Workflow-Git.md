@@ -37,10 +37,11 @@ Adapter le préfixe au type de travail.
 ```bash
 git status
 git add chemin/du/fichier
-git commit -m "type: description courte"
+git commit -m "type(portée): description courte"
 ```
 
-Les commits doivent correspondre à des modifications cohérentes et avoir un message explicite.
+Les commits doivent correspondre à des modifications cohérentes et avoir un message explicite
+(format détaillé dans [Conventions de développement](Conventions-de-développement)).
 
 ## 4. Publier la branche
 Avant de publier il faut vous rassurer de jouer les commandes uv pour que votre commit passe la ci (la parti qui vérifie le lintint et le format). Pour ce faire confert la page suivante [Mémo Git et uv](https://github.com/bouharrameryem-gmail-com/railinsight/wiki/M%C3%A9mo-Git#ruff-linting-and-format). **Cela vous évitera d'être frustrer par un échec du pipeline**

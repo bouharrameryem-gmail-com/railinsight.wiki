@@ -10,21 +10,24 @@ Utiliser un préfixe indiquant la nature du travail, suivi d'une description cou
 - `fix/` : correction d'un problème.
 - `analysis/` : analyse de données.
 - `docs/` : documentation.
-- `chore/` :
+- `chore/` : maintenance sans changement fonctionnel (dépendances, CI, configuration, outillage).
 
 Exemple : `analysis/taux-annulation`.
 
 ## Messages de commit
 
-Format proposé :
+Format (inspiré de *Conventional Commits*, déjà utilisé dans le dépôt) :
 
-`type: description courte`
+`type(portée): description courte`
+
+La portée est facultative (question, module ou dossier concerné). Types : `feat`, `fix`,
+`docs`, `style`, `refactor`, `test`, `ci`, `chore`, `analysis`.
 
 Exemples :
-- `feature: ajouter le calcul du taux d'annulation`
-- `fix: corriger le traitement des valeurs manquantes`
-- `docs: documenter les indicateurs`
-- `chore: `
+- `feat(q1): ajouter le calcul du taux d'incidents`
+- `fix(nettoyage): corriger le traitement des valeurs manquantes`
+- `docs(datasheet): documenter les décisions de nettoyage`
+- `chore(deps): mettre à jour pillow`
 
 La description doit préciser ce qui change. Éviter les messages vagues comme `update`, `fix` ou `modifications`.
 

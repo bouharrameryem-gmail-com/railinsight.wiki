@@ -12,14 +12,32 @@ Ce wiki centralise les informations utiles au travail collectif :
 - Documentation des données et des choix méthodologiques.
 - Décisions techniques et résultats importants.
 
+## Les questions du projet
+
+| # | Question | Responsable |
+|---|---|---|
+| Q1 | Quelles liaisons sont les moins fiables, et la situation se dégrade-t-elle ? | Michelle |
+| Q2 | Quelles gares de départ concentrent les retards, lesquelles les subissent ? | Éric |
+| Q3 | Peut-on regrouper les liaisons par profil de ponctualité ? | Bachelard |
+| Q4 | Quel score de fiabilité par liaison, représenté sur le réseau ? | Meryem |
+
 ## Documentation
 
-- [Démarrage du projet](Getting-started)
+**Démarrer**
+- [Démarrage du projet](Démarrage-du-projet) : installation, configuration, lancement, tests.
+
+**Données et analyses**
+- [Données et méthodologie](Données-et-méthodologie) : une fiche par question (Q1 à Q4).
+- [Décisions du projet](Décisions-du-projet) : journal des décisions et points à trancher.
+- [Feuille de route — Pipeline de traitement des données](Feuille-de-route-—-Pipeline-de-traitement-des-données)
+- `DATASHEET.md` (dans le dépôt) : documentation de référence du jeu de données.
+
+**Développer**
+- [Créer sa page d'analyse dans RailInsight](Créer-sa-page-d'analyse-dans-RailInsight)
+- [Conventions de développement](Conventions-de-développement)
 - [Workflow Git](Workflow-Git)
-- [Conventions de développement](Conventions)
-- [Données et méthodologie](Donnees-et-methodologie)
-- [Décisions du projet](Decisions)
-- [Commandes Git utiles](Memo-Git)
+- [Mémo Git](Mémo-Git)
+- [Bonnes pratiques : Pull Requests et Issues](Bonnes-pratiques-Pull-Requests-et-Issues)
 
 ## Principes de collaboration
 

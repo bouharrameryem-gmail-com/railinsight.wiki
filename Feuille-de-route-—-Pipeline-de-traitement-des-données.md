@@ -2,11 +2,23 @@
 
 > **Pour qui ?** La personne qui écrit le pipeline de traitement dans `src/` (le « backend
 > données »), et toute l'équipe pour s'aligner.
-> **Statut** : v1.1 du 22/10/2026 (anomalies 2025 ajoutées), basée sur l'EDA de la Q3
-> (`notebooks/Q3_punctuality_profiles_EDA.ipynb`). À enrichir avec les constats des autres
-> questions.
+> **Statut** : v1.2 du 29/10/2026 (anomalies 2025 revérifiées, questions ouvertes mises à jour,
+> état du code). v1.1 du 22/10/2026 basée sur l'EDA de la Q3
+> (`notebooks/Q3_punctuality_profiles_EDA.ipynb`).
 > **Documents liés** : `DATASHEET.md` (le *quoi* et le *pourquoi* des données), ce wiki (le
-> *comment* du traitement), le guide frontend (comment les pages consomment les données).
+> *comment* du traitement), [Décisions du projet](Décisions-du-projet),
+> [Données et méthodologie](Données-et-méthodologie), le guide frontend.
+
+## État au 29/10/2026
+
+| Étape | Existe déjà dans le code | Reste à faire |
+|---|---|---|
+| [1] Lecture, renommage, typage | `analysis/donnees.py` : `lire_donnees()`, contrat `SCHEMA`, `comparer_colonnes()`, exception `DonneesInvalides` | — |
+| [2] Validation R01…R20 | — | Registre de règles + rapport |
+| [3] Nettoyage D1…D10 | `analysis/nettoyage.py` : règles communes (dates, noms de gares, signalement des doublons, `circules`, `minutes_retard`) et outils (`retirer_sans_train`, `invalider_hors_bornes`, `taux`, `filtrer_periode`) | Porter D1–D10 depuis le notebook Q3 |
+| [4] Enrichissement | — | `config/known_events.csv` + `is_exceptional` |
+| [5] Agrégats | Q3 : `analysis/q3_clustering.py` ; Q1 : `analysis/reliability.py` (PR en cours) | Fonctions communes |
+| [6] Export parquet + rapport | Chemins déclarés dans `config.py` | Production des fichiers |
 
 ---
 
@@ -71,9 +83,9 @@ data/raw/regularite-mensuelle-tgv-aqst.csv
 ### 3.1 Entrée (export SNCF)
 
 CSV, séparateur `;`, encodage UTF-8 avec BOM (`encoding="utf-8-sig"`), **26 colonnes**. Le
-mapping complet libellé SNCF → nom interne → type statistique est dans `DATASHEET.md` §2.2. Le
-pipeline doit **échouer explicitement** (exception `SchemaValidationError`) si une colonne attendue
-manque, en listant les colonnes absentes.
+mapping complet libellé SNCF → nom interne → type est le `SCHEMA` de `analysis/donnees.py`
+(liste des colonnes : `DATASHEET.md` §2). Le pipeline échoue explicitement (exception
+`DonneesInvalides`) si une colonne attendue manque, en listant les colonnes absentes.
 
 ### 3.2 Sorties
 
@@ -119,7 +131,7 @@ Chiffres de l'exécution du 20/10/2026.
 | R04 | `trip_duration_min <= 0` | 73 (les mêmes lignes que R01) | Liaison non circulée | D2 (D5 en filet de sécurité) |
 | R05 | `late_15min > trains_run` | 65 | Incohérence | D4 |
 | R06 | `late_30min > late_15min` | 3 | Incohérence | D4 |
-| R07 | `late_60min > late_30min` | 354, **toutes en 2025** | **Changement de définition** (`late_30min` publié par tranche 30–60 min) | **D4bis** : reconstruire le cumul |
+| R07 | `late_60min > late_30min` | 354, **toutes en janvier–mars 2025** | Anomalie de publication : `late_30min` vaut 0 (304 lignes) ou est négatif (43), `late_60min` porte le volume habituel du `late_30min` (voir §8, Q-a) | **D4bis** : `late_30min` et `late_60min` → `NaN` sur ces 3 mois (proposition) |
 | R08 | `late_15min > late_arrival` | 31 | Incohérence (seuil composite) | D4 |
 | R09 | `late_arrival > trains_run`, `late_departure > trains_run` | 63 / 64 | Incohérence | D4 |
 | R10 | `mean_delay_late_* == 0` alors qu'aucun train n'est en retard | 192 | Manquant déguisé | D6 |
@@ -131,19 +143,20 @@ Chiffres de l'exécution du 20/10/2026.
 | R16 | `−15 ≤ mean_delay_all_* < 0` | 111 + 165 | **Légitime** (trains en avance) | aucune |
 | R17 | `trains_run == 0` | 10 | **Légitime** | D10 |
 | R18 | Doublon de clé `(date, service, departure, arrival)` | 0 | Bloquant | sommer ou erreur |
-| R19 | Doublon `(date, route)` | **84 lignes** (42 couples), surtout juillet–septembre 2025 | À examiner | sommer si trains distincts (voir §8) |
+| R19 | Doublon `(date, route)` | **84 lignes** (42 couples), uniquement juillet–septembre 2025, 14 liaisons | Flux distincts (trains prévus jamais identiques) | **sommer** (voir §8, Q-b2) |
 | R20 | Libellés de gares quasi identiques (normalisation sans accents ni ponctuation) | 0 | Qualité | table d'alias |
 
 ### 4.3 Nettoyage (étape 3) — décisions D1 à D10
 
-Le détail et la justification sont dans `DATASHEET.md` §4.3. Ordre d'application **imposé**
+Le détail et la justification sont dans `DATASHEET.md` §10.2. Ordre d'application **imposé**
 (certaines règles dépendent du résultat des précédentes) :
 
 1. **D2** retirer les lignes `trains_planned == 0` ;
 2. **D1** comptages < 0 → `NaN` ;
 3. **D3** annulés > prévus → `trains_cancelled = NaN`, puis recalcul de `trains_run` ;
-4. **D4bis** (avant D4) : sur les mois de 2025 où `late_30min` est publié par tranche,
-   reconstruire `late_30min = late_30min + late_60min` **pour toutes les liaisons de ces mois** ;
+4. **D4bis** (avant D4) : sur janvier–mars 2025, mettre `late_30min` et `late_60min` à `NaN`
+   pour toutes les liaisons (proposition, voir §8 Q-a ; l'ancienne version reconstruisait
+   `late_30min = late_30min + late_60min`, ce que les données ne soutiennent pas) ;
    puis **D4** seuils emboîtés, du plus large au plus étroit : `late_15 > run` (invalide 15, 30, 60),
    puis `late_30 > late_15` (invalide 30, 60), puis `late_60 > late_30` (invalide 60) ;
    `late_arrival > run`, `late_departure > run` ;
@@ -159,7 +172,7 @@ Le rapport de nettoyage compte **chaque** décision (implémentation de référe
 
 ### 4.4 Enrichissement (étape 4)
 
-- **Mois exceptionnels** : lire `known_events.csv` (liste documentée, voir `DATASHEET.md` §4.4),
+- **Mois exceptionnels** : lire `known_events.csv` (liste documentée, voir `DATASHEET.md` §12),
   ajouter `is_exceptional` et `event_type` (`strike` / `covid`). **Ne pas supprimer** ces lignes.
 - **Confirmation** : pour chaque mois, taux réseau d'annulation et de retard > 15 min (ratios de
   sommes), puis z-score robuste par rapport au **même mois calendaire** des autres années :
@@ -177,7 +190,7 @@ est interdite** (paradoxe de Simpson).
 
 *(a) Réseau mensuel* : taux d'annulation, de retard > 15 / 30 / 60 min, taux composite, z-scores.
 Libellé obligatoire en sortie : « moyenne pondérée des liaisons du périmètre AQST » (les liaisons
-ne s'additionnent pas pour faire un total national, cf. datasheet §2.1).
+ne s'additionnent pas pour faire un total national, cf. datasheet §14).
 
 *(b) Par liaison* : voir §5.2. Paramètres : règle d'exclusion (`none` / `known` / `data`), seuil
 d'éligibilité (défaut 24 mois).
@@ -278,14 +291,15 @@ Les fonctions doivent être **pures** (pas d'état global) et rapides (quelques 
 
 ## 8. Questions ouvertes (à trancher et reporter dans la datasheet)
 
-| # | Question | Comment trancher | Impact |
+| # | Question | État au 29/10/2026 | Impact |
 |---|---|---|---|
-| Q-a | Mois exacts où `late_30min` est publié par tranche en 2025 (diagnostic : 354 lignes, toutes en 2025, 100 % compatibles « tranches ») | `df.loc[df.late_60min > df.late_30min, "date"].value_counts()` + confirmation sur le portail | Retards > 30 min de 2025 sous-estimés (fort pour Q1, modéré pour Q3) |
-| Q-b | Trou janvier–mars 2025 | Vérifier sur le portail SNCF ; comparer avec un export plus ancien | Tendances réseau (Q1) |
-| Q-b2 | Doublons *(mois, liaison)* de juillet–septembre 2025 : trains distincts ou double déclaration ? | Comparer les trains prévus des lignes National / International | Sommes par liaison |
-| Q-c | Sources des événements documentés | Une source (communiqué, presse) par ligne de `known_events.csv` | Crédibilité des exclusions |
-| Q-d | Date et URL exactes de l'export | Les inscrire dans `quality_report.json` et la datasheet | Reproductibilité |
-| Q-e | Licence | Page licence du portail SNCF | Mentions légales de l'app |
+| Q-a | Mois et nature de l'anomalie `late_30min` / `late_60min` en 2025 | **Mois connus** : 2025-01, 2025-02, 2025-03 (354 lignes sur 363). **Nature** : rapport `> 30` / `> 15` ≈ −0,02 et `> 60` / `> 15` ≈ 0,49, contre 0,44–0,60 et 0,14–0,33 les autres mois. L'hypothèse « tranches » n'est pas soutenue (une tranche 30–60 min ferait ≈ 0,3). Proposition : colonnes manquantes sur ces 3 mois. **Reste** : confirmation sur le portail, validation d'équipe | Retards graves de début 2025 (Q3) |
+| Q-b | Trou janvier–mars 2025 | **Pas de trou de lignes** : 121 liaisons chaque mois, comme les mois voisins. Le « trou » observé est celui de la colonne `> 30 min` (Q-a) | — |
+| Q-b2 | Doublons *(mois, liaison)* de juillet–septembre 2025 | **Tranché** : une ligne National + une International, trains prévus jamais identiques (0 / 42) → flux distincts à sommer | Sommes par liaison ; Q2 (filtre National) perd une partie du flux |
+| Q-c | Sources des événements documentés | Ouvert : une source par ligne de `known_events.csv` | Crédibilité des exclusions |
+| Q-d | Date et URL exactes de l'export | **Connu** : données modifiées le 02/10/2026 sur le portail ; à inscrire dans `quality_report.json` | Reproductibilité |
+| Q-e | Licence | **Tranché** : Open Database License (ODbL) ; citer « SNCF Voyageurs — SNCF Open Data », base dérivée publiée sous ODbL | Mentions légales de l'app |
+| Q-f | Règle unique pour les mois exceptionnels | Ouvert : 4 règles différentes selon les questions (voir [Décisions du projet](Décisions-du-projet), DEC-12) | Comparabilité Q1–Q4 |
 
 ---
 
@@ -301,7 +315,7 @@ Une fixture synthétique **par anomalie réelle** (quelques lignes), plus un tes
 - D6 / D7 / D8 : un cas par règle, plus la renormalisation (somme 98 → 100) ;
 - ratio de sommes : deux liaisons (10 trains / 50 % et 1 000 trains / 10 %) → 105 / 1 010 et non 30 % ;
 - ratio sur paires valides : un mois avec `late_15 = NaN` est exclu du numérateur **et** du dénominateur ;
-- D4bis : une ligne de 2025 « par tranche » (30 = 5, 60 = 7) devient 30 = 12, 60 = 7 ;
+- D4bis : une ligne de janvier–mars 2025 → `late_30` et `late_60` passent à `NaN`, le reste intact ;
 - événements : mois documenté confirmé / non confirmé ; candidat non documenté signalé mais non exclu ;
 - ajustement durée : pente connue sur données synthétiques ; corrélation résiduelle ≈ 0 ;
 - idempotence : deux exécutions → mêmes fichiers.
