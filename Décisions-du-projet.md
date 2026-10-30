@@ -18,7 +18,7 @@
 | # | Décision | Justification | Statut | Où |
 |---|---|---|---|---|
 | DEC-01 | Le CSV brut (`data/raw/`) n'est jamais modifié ; toute transformation est du code | Reproductibilité | ✅ | `donnees.py`, `nettoyage.py` |
-| DEC-02 | Lecture unique par `lire_donnees()` (contrôle du schéma, noms de colonnes propres) | Une seule frontière d'entrée, erreurs explicites | 🟡 Q1 seulement (notebook, branche `analysis/question1`, PR en cours) ; Q2, Q3, Q4 lisent le CSV brut | `analysis/donnees.py` |
+| DEC-02 | Lecture unique par `lire_donnees()` (contrôle du schéma, noms de colonnes propres) | Une seule frontière d'entrée, erreurs explicites | 🟡 Q1 seulement (notebook sur `analysis/question1`, branche poussée ; aucune PR ouverte) ; Q2, Q3, Q4 lisent le CSV brut | `analysis/donnees.py` |
 | DEC-03 | On invalide le **champ**, pas la ligne (règles D1–D10) | Ne pas perdre les mesures valides d'une ligne (73 lignes perdues au lieu de 106) | 🟡 Q3 seulement, pas encore dans `nettoyage.py` | Notebook Q3 §I.5 bis |
 | DEC-04 | Lignes à 0 train prévu retirées avant tout calcul de taux | Mois où la liaison n'a pas circulé ; pas de base de calcul | ✅ Q1, Q3, Q4 (Q2 calcule des volumes) | `retirer_sans_train()` |
 | DEC-05 | Parts de causes : somme dans [95, 105] → renormalisée à 100 ; au-delà, ou 0 malgré des retards → manquant | Arrondis vs saisie absente | 🟡 Q3 seulement | DATASHEET §10.2 |
@@ -37,7 +37,7 @@
 
 | # | Décision | Justification | Statut |
 |---|---|---|---|
-| DEC-11 | Liste documentée de 19 mois (grèves, confinements), confirmés par z-score robuste > 3,5 ; 2020-02 retiré (non confirmé) | Les crises bouleversent les profils (ARI 0,62 sans exclusion) | ✅ Q3 |
+| DEC-11 | Liste documentée de 19 mois (grèves, confinements), confirmés par z-score robuste > 3,5 ; 2020-02 retiré (non confirmé) | Les crises bouleversent les profils (ARI 0,62 sans exclusion) | 🟡 19 mois dans le notebook Q3 ; le module `q3_clustering.py` n'en exclut que 9 |
 | DEC-12 | Une **règle unique** pour tout le projet | Aujourd'hui quatre règles : Q1 fenêtre COVID 2020-03 → 2021-06 (pente seulement), Q2 aucune (variante « sans 2020 » prévue), Q3 19 mois, Q4 aucune. **L'enjeu est réel** : en Q1, la tendance du réseau passe de −0,35 à +0,14 point par an selon la règle | ❓ Proposition : fichier `config/known_events.csv` (chemin déjà prévu dans `config.py`) lu par toutes les questions |
 
 ## Indicateurs et analyses
@@ -54,7 +54,7 @@
 
 | # | Décision | Justification | Statut |
 |---|---|---|---|
-| DEC-18 | Paramètres d'analyse dans `config/defaut.yaml`, une section par question, validés au chargement | Pas de valeur en dur ; surcharge possible par `RAILINSIGHT_CONFIG` | 🟡 Q1 (`liaisons_fiabilite`, PR en cours) et Q4 (`score_fiabilite`) ; Q2 et Q3 à faire |
+| DEC-18 | Paramètres d'analyse dans `config/defaut.yaml`, une section par question, validés au chargement | Pas de valeur en dur ; surcharge possible par `RAILINSIGHT_CONFIG` | 🟡 Q1 (`liaisons_fiabilite`, branche poussée sans PR ouverte) et Q4 (`score_fiabilite`) ; Q2 et Q3 à faire |
 | DEC-19 | Les notebooks suivent `notebooks/notebook_example.ipynb` (config + `lire_donnees`) | Mêmes chiffres dans les notebooks et l'application | 🟡 Q1 ; le README indique encore que les notebooks n'importent pas le package |
 
 ## Licence et diffusion

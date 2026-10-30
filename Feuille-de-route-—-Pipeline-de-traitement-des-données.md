@@ -17,7 +17,7 @@
 | [2] Validation R01…R20 | — | Registre de règles + rapport |
 | [3] Nettoyage D1…D10 | `analysis/nettoyage.py` : règles communes (dates, noms de gares, signalement des doublons, `circules`, `minutes_retard`) et outils (`retirer_sans_train`, `invalider_hors_bornes`, `taux`, `filtrer_periode`) | Porter D1–D10 depuis le notebook Q3 |
 | [4] Enrichissement | — | `config/known_events.csv` + `is_exceptional` |
-| [5] Agrégats | Q3 : `analysis/q3_clustering.py` ; Q1 : `analysis/reliability.py` (PR en cours) | Fonctions communes |
+| [5] Agrégats | Q3 : `analysis/q3_clustering.py` ; Q1 : calculs dans `notebooks/01_liaisons_moins_fiables.ipynb` (branche poussée, aucune PR ouverte) | Fonctions communes |
 | [6] Export parquet + rapport | Chemins déclarés dans `config.py` | Production des fichiers |
 
 ---

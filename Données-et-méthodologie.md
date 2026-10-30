@@ -13,8 +13,9 @@
 - **Fichier** : `data/raw/regularite-mensuelle-tgv-aqst.csv` (séparateur `;`, UTF-8 avec BOM).
 - **Grain** : une ligne = un mois × une liaison orientée (gare de départ → gare d'arrivée).
 - **Volume** : 12 907 lignes, 26 colonnes, 2018-01 → 2026-09, 130 liaisons orientées, 59 gares.
-- **Lecture commune** : `lire_donnees()` (contrôle du schéma, noms de colonnes propres) puis
-  `nettoyer_regularite()` (règles communes, aucune ligne supprimée).
+- **Q1** : le notebook utilise `lire_donnees()` (contrôle du schéma, noms de colonnes propres),
+  puis `nettoyer_regularite()` (règles communes, aucune ligne supprimée). Les autres notebooks
+  lisent encore le CSV directement ; l'harmonisation du chargement est en cours.
 
 Pièges à connaître avant toute analyse :
 
@@ -37,7 +38,7 @@ $\sum \text{numérateur} / \sum \text{dénominateur}$, jamais une moyenne de tau
 
 | | |
 |---|---|
-| Notebook | `notebooks/01_liaisons_moins_fiables.ipynb` (livrable de la Q1) |
+| Notebook | `notebooks/01_liaisons_moins_fiables.ipynb` (livrable de la Q1 ; calculs dans le notebook) |
 | Configuration | section `liaisons_fiabilite` de `config/defaut.yaml` (`covid_debut`, `covid_fin`, `top_n`) |
 | Unité | liaison orientée (A → B) |
 | Périmètre | National + International, 2018-01 → 2026-09 |
@@ -99,8 +100,8 @@ l'été 2025 est perdue.
 | Code | `analysis/q3_clustering.py`, pages `q3_narrative.py`, `q3_lab.py` |
 | Unité | liaison orientée, éligible si ≥ 24 mois observés |
 | Périmètre | National + International |
-| Nettoyage | D1 à D10 (invalidation champ par champ), 73 lignes retirées |
-| Exclusions | 19 mois de grèves et confinements documentés et confirmés (z-score robuste > 3,5) |
+| Nettoyage | D1 à D10 (invalidation champ par champ), 73 lignes retirées dans le notebook |
+| Exclusions | 19 mois dans le notebook ; le module `q3_clustering.py` utilise actuellement une liste interne de 9 mois |
 
 **Indicateurs retenus (jeu v3)** : taux d'annulation, taux de retard > 15 min, part des retards
 > 30 min parmi les > 15 min, part des > 60 min parmi les > 15 min, volatilité relative (CV).
@@ -151,7 +152,7 @@ coordonnées de gares) ; retards moyens aberrants non invalidés ; grèves non e
 |---|---|---|---|---|
 | Unité | liaison orientée | gare de départ | liaison orientée | liaison non orientée |
 | Service | tous | National | tous | tous |
-| Mois exceptionnels | fenêtre COVID (pente) + comparaison | aucun | 19 mois exclus | aucun (période réglable) |
+| Mois exceptionnels | fenêtre COVID (pente) + comparaison | aucun | notebook : 19 ; module : 9 | aucun (période réglable) |
 | Nettoyage D1–D10 | D4c | non | oui | non |
 
 Ces différences sont voulues ou non : voir [Décisions du projet](Décisions-du-projet).
