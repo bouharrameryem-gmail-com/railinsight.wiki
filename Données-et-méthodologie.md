@@ -1,6 +1,7 @@
 # Données et méthodologie
 
-> Synthèse des choix de chaque question, tirée des notebooks au 29/10/2026.
+> Synthèse des choix de chaque question, d'après les notebooks et le code de `main`
+> (`618b2e2`) au 02/11/2026.
 > La référence détaillée (colonnes, nettoyage, anomalies, limites) est `DATASHEET.md` dans le
 > dépôt. Les décisions et les points à trancher sont dans [Décisions du projet](Décisions-du-projet).
 
@@ -13,9 +14,12 @@
 - **Fichier** : `data/raw/regularite-mensuelle-tgv-aqst.csv` (séparateur `;`, UTF-8 avec BOM).
 - **Grain** : une ligne = un mois × une liaison orientée (gare de départ → gare d'arrivée).
 - **Volume** : 12 907 lignes, 26 colonnes, 2018-01 → 2026-09, 130 liaisons orientées, 59 gares.
-- **Q1** : le notebook utilise `lire_donnees()` (contrôle du schéma, noms de colonnes propres),
-  puis `nettoyer_regularite()` (règles communes, aucune ligne supprimée). Les autres notebooks
-  lisent encore le CSV directement ; l'harmonisation du chargement est en cours.
+- **Lecture et nettoyage communs** : `lire_donnees()` (`analysis/lecture_donnees.py` : contrôle
+  du schéma, noms de colonnes propres), appelée par `charger_donnees()`
+  (`backend/dataloader.py`), puis `nettoyer_regularite()` (règles communes, aucune ligne
+  supprimée). Le module Q2, l'application Q3 et le module Q4 passent par là ; le notebook Q1
+  aussi (branche `analysis/question1`, non fusionnée). Les notebooks Q2, Q3 et Q4 lisent
+  encore le CSV directement.
 
 Pièges à connaître avant toute analyse :
 
@@ -38,8 +42,8 @@ $\sum \text{numérateur} / \sum \text{dénominateur}$, jamais une moyenne de tau
 
 | | |
 |---|---|
-| Notebook | `notebooks/01_liaisons_moins_fiables.ipynb` (livrable de la Q1 ; calculs dans le notebook) |
-| Configuration | section `liaisons_fiabilite` de `config/defaut.yaml` (`covid_debut`, `covid_fin`, `top_n`) |
+| Notebook | `notebooks/Q1_liaisons_moins_fiables.ipynb` (livrable de la Q1 ; calculs dans le notebook) |
+| Configuration | section `liaisons_fiabilite` de `config/defaut.yaml` (`covid_debut`, `covid_fin`, `top_n`), **présente seulement sur la branche `analysis/question1`** |
 | Unité | liaison orientée (A → B) |
 | Périmètre | National + International, 2018-01 → 2026-09 |
 | Lignes retirées | 0 train prévu |
@@ -69,10 +73,11 @@ la tendance dépendante de la règle d'exclusion (DEC-12).
 
 | | |
 |---|---|
-| Notebook | `notebooks/eric-explore2.ipynb` (module `analysis/q2_gares.py` en cours sur la branche `feature/q2-backend`) |
+| Notebook | `notebooks/Q2_gare_responsable_retard.ipynb` (anciennement `eric-explore2`) |
+| Code | `analysis/causes_retards.py`, `backend/retards_gares.py` |
 | Unité | gare de départ |
-| Périmètre | **National seulement** |
-| Lignes retirées | aucune |
+| Périmètre | **National seulement** ; 2020 incluse dans le notebook, **exclue par défaut dans le module** (`exclude_2020=True`) |
+| Lignes retirées | notebook : aucune ; module : lignes sans aucune part de cause |
 
 **Indicateurs** (à partir du nombre de trains en retard à l'arrivée $L^{\theta}$ et des parts
 de causes $p$) :
@@ -83,7 +88,7 @@ de causes $p$) :
 - part héritée = hérités / (hérités + non hérités + externes).
 
 « Concentrer » est lu en **volume** (nombre de trains), pas en taux. Classements : top 15 par
-volume et par part, globalement, par année, et (prévu) hors 2020.
+volume et par part, globalement, par année et par mois.
 
 **Limites** : $L^{\theta}$ utilise le seuil composite ; les parts de causes sont appliquées à des
 nombres de trains alors que la source ne dit pas sur quoi elles portent ; les grandes gares
@@ -97,11 +102,11 @@ l'été 2025 est perdue.
 | | |
 |---|---|
 | Notebook | `notebooks/Q3_punctuality_profiles_EDA.ipynb` |
-| Code | `analysis/q3_clustering.py`, pages `q3_narrative.py`, `q3_lab.py` |
+| Code | `analysis/indicateurs_liaisons.py`, `analysis/clustering.py`, `analysis/validation_clustering.py` ; pages `q3_narrative.py`, `q3_lab.py` |
 | Unité | liaison orientée, éligible si ≥ 24 mois observés |
-| Périmètre | National + International |
-| Nettoyage | D1 à D10 (invalidation champ par champ), 73 lignes retirées dans le notebook |
-| Exclusions | 19 mois dans le notebook ; le module `q3_clustering.py` utilise actuellement une liste interne de 9 mois |
+| Périmètre | notebook : National + International ; **application : National seulement** (`filtrer_service`) |
+| Nettoyage | notebook : D1 à D10 (invalidation champ par champ), 73 lignes retirées ; **application : `nettoyer_regularite` seul, aucune des règles D1–D10** |
+| Exclusions | 19 mois dans le notebook ; le module (`MOIS_EXCEPTIONNELS` dans `indicateurs_liaisons.py`) n'en exclut que 9 |
 
 **Indicateurs retenus (jeu v3)** : taux d'annulation, taux de retard > 15 min, part des retards
 > 30 min parmi les > 15 min, part des > 60 min parmi les > 15 min, volatilité relative (CV).
@@ -123,11 +128,12 @@ exclusion) ; parts > 30 / > 60 min touchées par l'anomalie de début 2025.
 
 | | |
 |---|---|
-| Notebook | `notebooks/score_fiabilite.ipynb` |
-| Configuration | section `score_fiabilite` de `config/defaut.yaml` |
-| Unité | liaison **non orientée** (A – B), 65 retenues |
+| Notebook | `notebooks/Q4_score_fiabilite.ipynb` (`score_fiabilite.ipynb`, son ancien nom, en est une copie identique) |
+| Code | `analysis/score_fiabilite.py`, `backend/fiabilite.py`, page `q4_score_fiabilite.py` |
+| Configuration | section `score_fiabilite` de `config/defaut.yaml`, validée par `charger_config()` mais **lue par aucun module** : le module utilise `ParametresScore()` (valeurs par défaut identiques) et `min_trains=100` |
+| Unité | liaison **non orientée** (A – B), 65 retenues dans le notebook |
 | Périmètre | National + International, période réglable |
-| Lignes retirées | 0 train prévu ; liaisons de moins de 100 trains prévus |
+| Lignes retirées | 0 train prévu ; liaisons de moins de 100 trains prévus ; module : annulations invalides et lignes sans mois ou gare |
 
 **Score** (0 à 100) :
 
@@ -138,11 +144,13 @@ $\bar{R}$ retard moyen à l'arrivée de tous les trains (minutes de retard / tra
 Catégories : très fiable (≥ 85), fiable (70–84), moyenne (55–69), peu fiable (40–54),
 à risque (< 40).
 
-**Résultat** : score réseau 50 / 100 (3,0 % d'annulations, 6,0 min de retard moyen).
+**Résultat (notebook)** : score réseau 50 / 100 (3,0 % d'annulations, 6,0 min de retard moyen).
 Classement robuste aux paramètres (corrélation 0,92 à 1 avec la référence).
 
 **Limites** : poids et plafonds conventionnels ; schéma du réseau topologique (pas de
-coordonnées de gares) ; retards moyens aberrants non invalidés ; grèves non exclues.
+coordonnées de gares) ; grèves non exclues. Les retards moyens aberrants sont invalidés
+(< −15 min → manquant, règle D8) **dans le module mais pas dans le notebook**, qui peut donc
+donner des notes légèrement différentes.
 
 ---
 
@@ -151,8 +159,8 @@ coordonnées de gares) ; retards moyens aberrants non invalidés ; grèves non e
 | | Q1 | Q2 | Q3 | Q4 |
 |---|---|---|---|---|
 | Unité | liaison orientée | gare de départ | liaison orientée | liaison non orientée |
-| Service | tous | National | tous | tous |
-| Mois exceptionnels | fenêtre COVID (pente) + comparaison | aucun | notebook : 19 ; module : 9 | aucun (période réglable) |
-| Nettoyage D1–D10 | D4c | non | oui | non |
+| Service | tous | National | notebook : tous ; application : National | tous |
+| Mois exceptionnels | fenêtre COVID (pente) + comparaison | notebook : aucun ; module : 2020 entière | notebook : 19 ; module : 9 | aucun (période réglable) |
+| Nettoyage D1–D10 | D4c | non (module : lignes sans cause écartées) | notebook : oui ; application : non | D8 dans le module, pas dans le notebook |
 
 Ces différences sont voulues ou non : voir [Décisions du projet](Décisions-du-projet).

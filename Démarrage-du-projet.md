@@ -30,8 +30,8 @@ Les paramètres vivent dans `config/defaut.yaml`, une section par analyse :
 |---|---|
 | `graine` | Graine aléatoire commune |
 | `chemins` | Chemin du CSV, des données traitées et des modèles (relatifs à la racine) |
-| `liaisons_fiabilite` | Q1 : fenêtre COVID exclue de la tendance, taille du classement |
-| `score_fiabilite` | Q4 : période, seuil de trains, poids, plafonds, taille des classements |
+| `score_fiabilite` | Q4 : période, seuil de trains, poids, plafonds, taille des classements (validée au chargement, mais **aucun module ne la lit encore** : le module Q4 utilise des valeurs par défaut codées en dur) |
+| `liaisons_fiabilite` | Q1 : fenêtre COVID exclue de la tendance, taille du classement. **Seulement sur la branche `analysis/question1`**, pas encore dans `main` |
 
 Les valeurs sont vérifiées au chargement : une valeur invalide lève `ConfigInvalide` en nommant
 la clé fautive.
@@ -52,6 +52,9 @@ score_fiabilite:
   poids: 0.7
 ```
 
+Ce mécanisme charge et valide la surcharge ; une analyse n'en tient compte que si son code
+lit `charger_config()` (ce n'est pas encore le cas du module Q4).
+
 ```powershell
 $env:RAILINSIGHT_CONFIG = "essai.yaml"   # PowerShell
 ```
@@ -61,7 +64,8 @@ export RAILINSIGHT_CONFIG=essai.yaml     # bash
 ```
 
 Ajouter une section pour sa question : une dataclass dans `src/railinsight/config.py` et la
-section de même nom dans `config/defaut.yaml` (voir `ScoreFiabilite` ou `LiaisonsFiabilite`).
+section de même nom dans `config/defaut.yaml` (voir `ScoreFiabilite` ; `LiaisonsFiabilite` existe sur
+la branche `analysis/question1`).
 
 ## 4. Lancer l'application
 

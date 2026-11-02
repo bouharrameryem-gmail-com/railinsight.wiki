@@ -3,7 +3,7 @@
 > Journal des décisions qui affectent les résultats ou leur reproductibilité. Une décision
 > **adoptée** s'applique à tout le projet ; une décision **à trancher** doit être discutée en
 > équipe, puis reportée ici et dans `DATASHEET.md`.
-> Dernière mise à jour : 29/10/2026.
+> Dernière mise à jour : 02/11/2026 (code de `main` `618b2e2`).
 
 ## Statuts
 
@@ -17,10 +17,10 @@
 
 | # | Décision | Justification | Statut | Où |
 |---|---|---|---|---|
-| DEC-01 | Le CSV brut (`data/raw/`) n'est jamais modifié ; toute transformation est du code | Reproductibilité | ✅ | `donnees.py`, `nettoyage.py` |
-| DEC-02 | Lecture unique par `lire_donnees()` (contrôle du schéma, noms de colonnes propres) | Une seule frontière d'entrée, erreurs explicites | 🟡 Q1 seulement (notebook sur `analysis/question1`, branche poussée ; aucune PR ouverte) ; Q2, Q3, Q4 lisent le CSV brut | `analysis/donnees.py` |
-| DEC-03 | On invalide le **champ**, pas la ligne (règles D1–D10) | Ne pas perdre les mesures valides d'une ligne (73 lignes perdues au lieu de 106) | 🟡 Q3 seulement, pas encore dans `nettoyage.py` | Notebook Q3 §I.5 bis |
-| DEC-04 | Lignes à 0 train prévu retirées avant tout calcul de taux | Mois où la liaison n'a pas circulé ; pas de base de calcul | ✅ Q1, Q3, Q4 (Q2 calcule des volumes) | `retirer_sans_train()` |
+| DEC-01 | Le CSV brut (`data/raw/`) n'est jamais modifié ; toute transformation est du code | Reproductibilité | ✅ | `lecture_donnees.py`, `nettoyage.py` |
+| DEC-02 | Lecture unique par `lire_donnees()` (contrôle du schéma, noms de colonnes propres) | Une seule frontière d'entrée, erreurs explicites | 🟡 Module Q2, application Q3 et module Q4 : oui (`charger_donnees()`). Notebook Q1 : oui, sur la branche `analysis/question1` (non fusionnée, aucune PR). Notebooks Q2, Q3 et Q4 : CSV brut | `analysis/lecture_donnees.py` |
+| DEC-03 | On invalide le **champ**, pas la ligne (règles D1–D10) | Ne pas perdre les mesures valides d'une ligne (73 lignes perdues au lieu de 106) | 🟡 Notebook Q3 seulement ; dans le code de `main`, seule D8 est reprise (module Q4) | Notebook Q3 §I.5 bis |
+| DEC-04 | Lignes à 0 train prévu retirées avant tout calcul de taux | Mois où la liaison n'a pas circulé ; pas de base de calcul | 🟡 Notebooks Q1, Q3, Q4 et module Q4 : oui. Module Q2 et application Q3 : non (Q2 calcule des volumes) | `retirer_sans_train()` |
 | DEC-05 | Parts de causes : somme dans [95, 105] → renormalisée à 100 ; au-delà, ou 0 malgré des retards → manquant | Arrondis vs saisie absente | 🟡 Q3 seulement | DATASHEET §10.2 |
 | DEC-06 | Taux = ratio de sommes, jamais moyenne de taux | Pondération par le trafic (paradoxe de Simpson) | ✅ | Toutes les questions |
 | DEC-07 | Pas de total national par somme des liaisons | Un même train compte dans plusieurs liaisons (précisé par la source) | ✅ | DATASHEET §14 |
@@ -37,8 +37,8 @@
 
 | # | Décision | Justification | Statut |
 |---|---|---|---|
-| DEC-11 | Liste documentée de 19 mois (grèves, confinements), confirmés par z-score robuste > 3,5 ; 2020-02 retiré (non confirmé) | Les crises bouleversent les profils (ARI 0,62 sans exclusion) | 🟡 19 mois dans le notebook Q3 ; le module `q3_clustering.py` n'en exclut que 9 |
-| DEC-12 | Une **règle unique** pour tout le projet | Aujourd'hui quatre règles : Q1 fenêtre COVID 2020-03 → 2021-06 (pente seulement), Q2 aucune (variante « sans 2020 » prévue), Q3 19 mois, Q4 aucune. **L'enjeu est réel** : en Q1, la tendance du réseau passe de −0,35 à +0,14 point par an selon la règle | ❓ Proposition : fichier `config/known_events.csv` (chemin déjà prévu dans `config.py`) lu par toutes les questions |
+| DEC-11 | Liste documentée de 19 mois (grèves, confinements), confirmés par z-score robuste > 3,5 ; 2020-02 retiré (non confirmé) | Les crises bouleversent les profils (ARI 0,62 sans exclusion) | 🟡 19 mois dans le notebook Q3 ; le module `indicateurs_liaisons.py` n'en exclut que 9 |
+| DEC-12 | Une **règle unique** pour tout le projet | Aujourd'hui cinq règles : Q1 fenêtre COVID 2020-03 → 2021-06 (pente seulement), Q2 notebook aucune et module 2020 entière, Q3 notebook 19 mois et module 9 mois, Q4 aucune. **L'enjeu est réel** : en Q1, la tendance du réseau passe de −0,35 à +0,14 point par an selon la règle | ❓ Proposition : fichier `config/known_events.csv` (chemin déjà prévu dans `config.py`) lu par toutes les questions |
 
 ## Indicateurs et analyses
 
@@ -48,14 +48,14 @@
 | DEC-14 | Ajustement à la durée proposé en option ($\tilde{f} = f - \hat{b}(\ln D - \overline{\ln D})$) | Corrélation 0,72 entre retards > 15 min et durée | ✅ Q3 ; Q1 et Q4 classent en brut (à signaler) |
 | DEC-15 | Unité d'analyse : liaison orientée (Q1, Q3), non orientée (Q4), gare (Q2) | Chaque question a sa logique | ❓ Préciser dans l'application que les classements Q1 et Q4 ne sont pas comparables directement |
 | DEC-16 | Score Q4 : poids 0,5, plafonds 6 % et 12 min | Conventions, robustesse vérifiée (corrélation 0,92 à 1) | ✅ |
-| DEC-17 | Q4 : invalider les retards moyens aberrants (< −15 min) avant le score | Valeurs jusqu'à −472 min qui remontent artificiellement des scores | ❓ |
+| DEC-17 | Q4 : invalider les retards moyens aberrants (< −15 min) avant le score | Valeurs jusqu'à −472 min qui remontent artificiellement des scores | 🟡 Fait dans le module (`RETARD_MOYEN_MINIMUM = -15`), pas dans le notebook Q4 ; à aligner |
 
 ## Configuration et outillage
 
 | # | Décision | Justification | Statut |
 |---|---|---|---|
-| DEC-18 | Paramètres d'analyse dans `config/defaut.yaml`, une section par question, validés au chargement | Pas de valeur en dur ; surcharge possible par `RAILINSIGHT_CONFIG` | 🟡 Q1 (`liaisons_fiabilite`, branche poussée sans PR ouverte) et Q4 (`score_fiabilite`) ; Q2 et Q3 à faire |
-| DEC-19 | Les notebooks suivent `notebooks/notebook_example.ipynb` (config + `lire_donnees`) | Mêmes chiffres dans les notebooks et l'application | 🟡 Q1 ; le README indique encore que les notebooks n'importent pas le package |
+| DEC-18 | Paramètres d'analyse dans `config/defaut.yaml`, une section par question, validés au chargement | Pas de valeur en dur ; surcharge possible par `RAILINSIGHT_CONFIG` | 🟡 Section `score_fiabilite` présente et validée, mais **lue par aucun module** (le module Q4 utilise `ParametresScore()` et `min_trains=100` codés en dur). Section `liaisons_fiabilite` (Q1) seulement sur `analysis/question1`. Q2 et Q3 : à faire |
+| DEC-19 | Les notebooks suivent `notebooks/notebook_example.ipynb` (config + `lire_donnees`) | Mêmes chiffres dans les notebooks et l'application | 🟡 Q1 seulement. `notebook_example.ipynb` importe encore `analysis.donnees`, renommé `lecture_donnees` (import cassé). Le README de `main` dit encore que les notebooks n'importent pas le package |
 
 ## Licence et diffusion
 

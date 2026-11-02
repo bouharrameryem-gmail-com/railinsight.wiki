@@ -2,22 +2,23 @@
 
 > **Pour qui ?** La personne qui écrit le pipeline de traitement dans `src/` (le « backend
 > données »), et toute l'équipe pour s'aligner.
-> **Statut** : v1.2 du 29/10/2026 (anomalies 2025 revérifiées, questions ouvertes mises à jour,
-> état du code). v1.1 du 22/10/2026 basée sur l'EDA de la Q3
+> **Statut** : v1.3 du 02/11/2026 (noms de modules et état du code mis à jour d'après
+> `main` `618b2e2`). v1.2 du 29/10/2026 : anomalies 2025 revérifiées, questions ouvertes
+> mises à jour. v1.1 du 22/10/2026 basée sur l'EDA de la Q3
 > (`notebooks/Q3_punctuality_profiles_EDA.ipynb`).
 > **Documents liés** : `DATASHEET.md` (le *quoi* et le *pourquoi* des données), ce wiki (le
 > *comment* du traitement), [Décisions du projet](Décisions-du-projet),
 > [Données et méthodologie](Données-et-méthodologie), le guide frontend.
 
-## État au 29/10/2026
+## État au 02/11/2026
 
 | Étape | Existe déjà dans le code | Reste à faire |
 |---|---|---|
-| [1] Lecture, renommage, typage | `analysis/donnees.py` : `lire_donnees()`, contrat `SCHEMA`, `comparer_colonnes()`, exception `DonneesInvalides` | — |
+| [1] Lecture, renommage, typage | `analysis/lecture_donnees.py` : `lire_donnees()`, `comparer_colonnes()` ; `analysis/shema.py` : contrat `SCHEMA` ; `backend/dataloader.py` : `charger_donnees()` ; exception `DonneesInvalides` | — |
 | [2] Validation R01…R20 | — | Registre de règles + rapport |
-| [3] Nettoyage D1…D10 | `analysis/nettoyage.py` : règles communes (dates, noms de gares, signalement des doublons, `circules`, `minutes_retard`) et outils (`retirer_sans_train`, `invalider_hors_bornes`, `taux`, `filtrer_periode`) | Porter D1–D10 depuis le notebook Q3 |
-| [4] Enrichissement | — | `config/known_events.csv` + `is_exceptional` |
-| [5] Agrégats | Q3 : `analysis/q3_clustering.py` ; Q1 : calculs dans `notebooks/01_liaisons_moins_fiables.ipynb` (branche poussée, aucune PR ouverte) | Fonctions communes |
+| [3] Nettoyage D1…D10 | `analysis/nettoyage.py` : règles communes (dates, noms de gares, signalement des doublons, `circules`, `minutes_retard`) et outils (`retirer_sans_train`, `retirer_mois`, `filtrer_service`, `invalider_hors_bornes`, `taux`, `filtrer_periode`). Seule D8 est reprise dans un module (`score_fiabilite.py`) | Porter D1–D10 depuis le notebook Q3 |
+| [4] Enrichissement | Liste de 9 mois codée dans `analysis/indicateurs_liaisons.py` (`MOIS_EXCEPTIONNELS`) | `config/known_events.csv` + `is_exceptional` |
+| [5] Agrégats | Q3 : `analysis/indicateurs_liaisons.py`, `clustering.py`, `validation_clustering.py` ; Q2 : `analysis/causes_retards.py` ; Q4 : `analysis/score_fiabilite.py` ; Q1 : notebook seulement (branche `analysis/question1`, aucune PR) | Fonctions communes |
 | [6] Export parquet + rapport | Chemins déclarés dans `config.py` | Production des fichiers |
 
 ---
@@ -83,7 +84,7 @@ data/raw/regularite-mensuelle-tgv-aqst.csv
 ### 3.1 Entrée (export SNCF)
 
 CSV, séparateur `;`, encodage UTF-8 avec BOM (`encoding="utf-8-sig"`), **26 colonnes**. Le
-mapping complet libellé SNCF → nom interne → type est le `SCHEMA` de `analysis/donnees.py`
+mapping complet libellé SNCF → nom interne → type est le `SCHEMA` de `analysis/shema.py`
 (liste des colonnes : `DATASHEET.md` §2). Le pipeline échoue explicitement (exception
 `DonneesInvalides`) si une colonne attendue manque, en listant les colonnes absentes.
 
@@ -291,7 +292,7 @@ Les fonctions doivent être **pures** (pas d'état global) et rapides (quelques 
 
 ## 8. Questions ouvertes (à trancher et reporter dans la datasheet)
 
-| # | Question | État au 29/10/2026 | Impact |
+| # | Question | État au 02/11/2026 | Impact |
 |---|---|---|---|
 | Q-a | Mois et nature de l'anomalie `late_30min` / `late_60min` en 2025 | **Mois connus** : 2025-01, 2025-02, 2025-03 (354 lignes sur 363). **Nature** : rapport `> 30` / `> 15` ≈ −0,02 et `> 60` / `> 15` ≈ 0,49, contre 0,44–0,60 et 0,14–0,33 les autres mois. L'hypothèse « tranches » n'est pas soutenue (une tranche 30–60 min ferait ≈ 0,3). Proposition : colonnes manquantes sur ces 3 mois. **Reste** : confirmation sur le portail, validation d'équipe | Retards graves de début 2025 (Q3) |
 | Q-b | Trou janvier–mars 2025 | **Pas de trou de lignes** : 121 liaisons chaque mois, comme les mois voisins. Le « trou » observé est celui de la colonne `> 30 min` (Q-a) | — |
@@ -299,7 +300,7 @@ Les fonctions doivent être **pures** (pas d'état global) et rapides (quelques 
 | Q-c | Sources des événements documentés | Ouvert : une source par ligne de `known_events.csv` | Crédibilité des exclusions |
 | Q-d | Date et URL exactes de l'export | **Connu** : données modifiées le 02/10/2026 sur le portail ; à inscrire dans `quality_report.json` | Reproductibilité |
 | Q-e | Licence | **Tranché** : Open Database License (ODbL) ; citer « SNCF Voyageurs — SNCF Open Data », base dérivée publiée sous ODbL | Mentions légales de l'app |
-| Q-f | Règle unique pour les mois exceptionnels | Ouvert : 4 règles différentes selon les questions (voir [Décisions du projet](Décisions-du-projet), DEC-12) | Comparabilité Q1–Q4 |
+| Q-f | Règle unique pour les mois exceptionnels | Ouvert : cinq règles différentes selon les questions et les couches (voir [Décisions du projet](Décisions-du-projet), DEC-12) | Comparabilité Q1–Q4 |
 
 ---
 
